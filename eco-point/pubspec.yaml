@@ -1,0 +1,34 @@
+name: eco_point
+description: "EcoPoin - Aplikasi Bank Sampah berbasis Flutter dari desain Figma."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.1.0
+  http: ^1.6.0
+  shared_preferences: ^2.5.6
+  flutter_svg: ^2.0.17
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+dependency_overrides:
+  path_provider_foundation: 2.4.0
+  shared_preferences_foundation: 2.5.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
