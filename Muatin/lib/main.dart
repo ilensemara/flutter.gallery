@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'providers/auth_provider.dart';
+import 'providers/trip_provider.dart';
+import 'screens/splash_screen.dart';
+import 'theme/muatin_theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MuatinApp());
+}
+
+class MuatinApp extends StatelessWidget {
+  const MuatinApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => TripProvider()..loadTrips()),
+      ],
+      child: Consumer<TripProvider>(
+        builder: (context, provider, _) {
+          return MaterialApp(
+            title: 'Muatin',
+            debugShowCheckedModeBanner: false,
+            themeMode: provider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            theme: MuatinTheme.light(),
+            darkTheme: MuatinTheme.dark(),
+            home: const SplashScreen(),
+          );
+        },
+      ),
+    );
+  }
+}
