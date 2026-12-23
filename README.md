@@ -15,7 +15,7 @@ A curated collection of cross-platform mobile applications built with **Flutter*
 | :--- | :--- | :--- | :--- |
 | 1 | **EcoPoint** | Eco-friendly lifestyle & reward point tracking mobile app. | Completed |
 | 2 | **To-Do List** | Daily task management and productivity tracker app. | Completed |
-| 3 | **Upcoming Project** | *Next mobile application exploration.* | In Progress |
+| 3 | **Muatin** | Smart luggage capacity calculator, purchase simulator & weather-based packing assistant. | Completed |
 
 ## 🛠️ Tech Stack
 * **Framework:** Flutter
