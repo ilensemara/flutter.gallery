@@ -1,9 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
 
-/// State management autentikasi & profil pengguna Muatin (offline-first).
+/// State management autentikasi & profil pengguna Muatin dengan persistensi lokal.
 class AuthProvider extends ChangeNotifier {
+  static const String _storageKey = 'muatin_auth_v1';
+
   final List<UserProfile> _accounts = [
     const UserProfile(
       id: 1,
@@ -18,6 +23,7 @@ class AuthProvider extends ChangeNotifier {
   bool _isGuest = false;
 
   UserProfile? get currentUser => _currentUser;
+  List<UserProfile> get savedAccounts => List.unmodifiable(_accounts);
   bool get isLoggedIn => _currentUser != null;
   bool get isGuest => _isGuest;
   bool get hasEnteredApp => _currentUser != null || _isGuest;
@@ -25,6 +31,50 @@ class AuthProvider extends ChangeNotifier {
   String get greetingName => _currentUser?.firstName ?? 'Traveler';
   String get displayName => _currentUser?.name ?? 'Traveler (Tamu)';
   String get displayEmail => _currentUser?.email ?? 'Belum masuk akun';
+
+  Future<void> loadSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null || raw.isEmpty) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+
+      final accList = (data['accounts'] as List<dynamic>? ?? const [])
+          .map((e) => UserProfile.fromMap(e as Map<String, dynamic>))
+          .toList();
+      if (accList.isNotEmpty) {
+        _accounts
+          ..clear()
+          ..addAll(accList);
+      }
+
+      final currentId = data['currentUserId'] as int?;
+      _isGuest = data['isGuest'] as bool? ?? false;
+      if (currentId != null) {
+        _currentUser = _accounts.cast<UserProfile?>().firstWhere(
+              (a) => a?.id == currentId,
+              orElse: () => null,
+            );
+      }
+      notifyListeners();
+    } catch (_) {
+      // Abaikan di lingkungan unit test tanpa plugin binding
+    }
+  }
+
+  Future<void> _saveSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _storageKey,
+        jsonEncode({
+          'accounts': _accounts.map((a) => a.toMap()).toList(),
+          'currentUserId': _currentUser?.id,
+          'isGuest': _isGuest,
+        }),
+      );
+    } catch (_) {}
+  }
 
   /// Masuk dengan email & password. Mengembalikan pesan error jika gagal, atau null jika sukses.
   String? login({required String email, required String password}) {
@@ -41,6 +91,7 @@ class AuthProvider extends ChangeNotifier {
           acc.password == password) {
         _currentUser = acc;
         _isGuest = false;
+        _saveSession();
         notifyListeners();
         return null;
       }
@@ -48,17 +99,47 @@ class AuthProvider extends ChangeNotifier {
     return 'Email atau password salah.';
   }
 
-  /// Simulasi masuk cepat dengan Google untuk mode demo/offline.
-  void loginWithGoogle() {
-    _currentUser = _accounts.first;
+  /// Masuk menggunakan akun Google yang dipilih / diinput pengguna di Google Sign-In sheet.
+  String? loginWithGoogleAccount({
+    required String name,
+    required String email,
+  }) {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      return 'Masukkan alamat email Google yang valid.';
+    }
+    final cleanName = name.trim().isEmpty
+        ? cleanEmail.split('@').first
+        : name.trim();
+
+    final existingIdx = _accounts.indexWhere(
+      (a) => a.email.toLowerCase() == cleanEmail,
+    );
+    if (existingIdx != -1) {
+      _currentUser = _accounts[existingIdx].copyWith(isGoogleAccount: true);
+      _accounts[existingIdx] = _currentUser!;
+    } else {
+      final created = UserProfile(
+        id: _accounts.length + 1,
+        name: cleanName,
+        email: cleanEmail,
+        password: '',
+        isGoogleAccount: true,
+      );
+      _accounts.add(created);
+      _currentUser = created;
+    }
     _isGuest = false;
+    _saveSession();
     notifyListeners();
+    return null;
   }
 
   /// Masuk sebagai tamu tanpa akun.
   void continueAsGuest() {
     _currentUser = null;
     _isGuest = true;
+    _saveSession();
     notifyListeners();
   }
 
@@ -97,6 +178,7 @@ class AuthProvider extends ChangeNotifier {
     _accounts.add(created);
     _currentUser = created;
     _isGuest = false;
+    _saveSession();
     notifyListeners();
     return null;
   }
@@ -110,10 +192,12 @@ class AuthProvider extends ChangeNotifier {
     return null;
   }
 
-  /// Memperbarui nama & avatar profil pengguna yang sedang masuk.
+  /// Memperbarui nama, avatar, atau foto kamera/galeri pengguna.
   String? updateProfile({
     required String name,
     int? avatarIndex,
+    String? photoBase64,
+    bool clearPhoto = false,
   }) {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -124,10 +208,13 @@ class AuthProvider extends ChangeNotifier {
     final updated = _currentUser!.copyWith(
       name: cleanName,
       avatarIndex: avatarIndex ?? _currentUser!.avatarIndex,
+      photoBase64: photoBase64,
+      clearPhoto: clearPhoto,
     );
     final idx = _accounts.indexWhere((a) => a.id == updated.id);
     if (idx != -1) _accounts[idx] = updated;
     _currentUser = updated;
+    _saveSession();
     notifyListeners();
     return null;
   }
@@ -153,6 +240,7 @@ class AuthProvider extends ChangeNotifier {
     final idx = _accounts.indexWhere((a) => a.id == updated.id);
     if (idx != -1) _accounts[idx] = updated;
     _currentUser = updated;
+    _saveSession();
     notifyListeners();
     return null;
   }
@@ -161,6 +249,7 @@ class AuthProvider extends ChangeNotifier {
   void logout() {
     _currentUser = null;
     _isGuest = false;
+    _saveSession();
     notifyListeners();
   }
 }

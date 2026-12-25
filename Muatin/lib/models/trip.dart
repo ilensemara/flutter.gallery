@@ -5,6 +5,7 @@ class Trip {
   final String destination;
   final double? latitude;
   final double? longitude;
+  final String? imageUrl;
   final DateTime startDate;
   final DateTime endDate;
 
@@ -14,6 +15,7 @@ class Trip {
     required this.destination,
     this.latitude,
     this.longitude,
+    this.imageUrl,
     required this.startDate,
     required this.endDate,
   });
@@ -26,6 +28,7 @@ class Trip {
     String? destination,
     double? latitude,
     double? longitude,
+    String? imageUrl,
     bool clearCoordinates = false,
     DateTime? startDate,
     DateTime? endDate,
@@ -36,6 +39,7 @@ class Trip {
       destination: destination ?? this.destination,
       latitude: clearCoordinates ? null : (latitude ?? this.latitude),
       longitude: clearCoordinates ? null : (longitude ?? this.longitude),
+      imageUrl: imageUrl ?? this.imageUrl,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
     );
@@ -48,6 +52,7 @@ class Trip {
       'destination': destination,
       'latitude': latitude,
       'longitude': longitude,
+      'image_url': imageUrl,
       'start_date': startDate.toIso8601String(),
       'end_date': endDate.toIso8601String(),
     };
@@ -60,6 +65,7 @@ class Trip {
       destination: map['destination'] as String,
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
+      imageUrl: map['image_url'] as String?,
       startDate: DateTime.parse(map['start_date'] as String),
       endDate: DateTime.parse(map['end_date'] as String),
     );
