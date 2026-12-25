@@ -207,7 +207,6 @@ class _TripsScreenState extends State<TripsScreen> {
               final sisa = mainBag != null
                   ? TripProvider.sisaBagasi(mainBag, items.cast())
                   : 0.0;
-              final asset = destinationAssetFor(trip.destination);
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),
@@ -239,32 +238,11 @@ class _TripsScreenState extends State<TripsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (asset != null)
-                        SizedBox(
-                          height: 112,
-                          width: double.infinity,
-                          child: Image.asset(asset, fit: BoxFit.cover),
-                        )
-                      else
-                        Container(
-                          height: 92,
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFCDEEF9), Color(0xFFE0F5EC)],
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              trip.destination,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: MuatinColors.forestDark,
-                              ),
-                            ),
-                          ),
-                        ),
+                      DestinationBanner(
+                        destination: trip.destination,
+                        imageUrl: trip.imageUrl,
+                        height: 112,
+                      ),
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(

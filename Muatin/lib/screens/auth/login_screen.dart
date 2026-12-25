@@ -37,6 +37,190 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> _showGoogleSignInSheet() async {
+    final emailCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    String? sheetError;
+
+    final success = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final muted =
+              isDark ? MuatinColors.darkMuted : MuatinColors.sageMuted;
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark ? MuatinColors.darkCardBg : Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F0FE),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.g_mobiledata_rounded,
+                            size: 28,
+                            color: Color(0xFF1A73E8),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Masuk dengan Google',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'Pilih atau masukkan akun Googlemu',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Email Google',
+                        hintText: 'nama@gmail.com',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Nama tampilan (opsional)',
+                        hintText: 'Contoh: Rina Putri',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'Password akun Google',
+                        hintText: 'Masukkan password',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    if (sheetError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        sheetError!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: MuatinColors.adaptiveRedText(ctx),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      'Untuk koneksi OAuth Google asli multi-perangkat, hubungkan Firebase Auth di pengaturan proyek.',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Batal'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF1A73E8),
+                              foregroundColor: Colors.white,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            onPressed: () {
+                              if (passCtrl.text.isEmpty) {
+                                setSheetState(
+                                  () => sheetError =
+                                      'Masukkan password akun Google dulu.',
+                                );
+                                return;
+                              }
+                              final err = ctx
+                                  .read<AuthProvider>()
+                                  .loginWithGoogleAccount(
+                                    name: nameCtrl.text,
+                                    email: emailCtrl.text,
+                                  );
+                              if (err != null) {
+                                setSheetState(() => sheetError = err);
+                                return;
+                              }
+                              Navigator.pop(ctx, true);
+                            },
+                            child: const Text(
+                              'Lanjutkan',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    if (success == true && mounted) {
+      _enterApp();
+    }
+  }
+
   void _handleLogin() {
     final err = context.read<AuthProvider>().login(
           email: _emailController.text,
@@ -380,10 +564,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : MuatinColors.cardBorder,
                                 ),
                               ),
-                              onPressed: () {
-                                context.read<AuthProvider>().loginWithGoogle();
-                                _enterApp();
-                              },
+                              onPressed: _showGoogleSignInSheet,
                               icon: const Icon(
                                 Icons.g_mobiledata_rounded,
                                 size: 26,

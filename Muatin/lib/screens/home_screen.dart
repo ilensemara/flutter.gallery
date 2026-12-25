@@ -84,6 +84,7 @@ class HomeScreen extends StatelessWidget {
                     tag: 'user_avatar',
                     child: MuatinAvatar(
                       avatarIndex: auth.currentUser?.avatarIndex ?? 0,
+                      photoBase64: auth.currentUser?.photoBase64,
                       size: 44,
                     ),
                   ),
@@ -232,7 +233,10 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _DestinationBanner(destination: activeTrip.destination),
+                DestinationBanner(
+                  destination: activeTrip.destination,
+                  imageUrl: activeTrip.imageUrl,
+                ),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -428,55 +432,6 @@ class _CapacityCard extends StatelessWidget {
           const SizedBox(height: 10),
           MuatinStatusPill(status: status),
         ],
-      ),
-    );
-  }
-}
-
-class _DestinationBanner extends StatelessWidget {
-  final String destination;
-
-  const _DestinationBanner({required this.destination});
-
-  @override
-  Widget build(BuildContext context) {
-    final asset = destinationAssetFor(destination);
-    if (asset != null) {
-      return SizedBox(
-        height: 120,
-        width: double.infinity,
-        child: Image.asset(asset, fit: BoxFit.cover),
-      );
-    }
-    return Container(
-      height: 120,
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFCDEEF9), Color(0xFFE0F5EC)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.landscape_rounded,
-              size: 40,
-              color: MuatinColors.mintPrimary,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              destination,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: MuatinColors.forestDark,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

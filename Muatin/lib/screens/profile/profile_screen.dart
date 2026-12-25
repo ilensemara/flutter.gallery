@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,14 +12,16 @@ import '../settings_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 
-/// Widget avatar pengguna dengan 4 pilihan gaya warna/ikon.
+/// Widget avatar pengguna dengan dukungan foto kamera/galeri dan 4 preset bawaan.
 class MuatinAvatar extends StatelessWidget {
   final int avatarIndex;
+  final String? photoBase64;
   final double size;
 
   const MuatinAvatar({
     super.key,
     required this.avatarIndex,
+    this.photoBase64,
     this.size = 76,
   });
 
@@ -31,6 +35,8 @@ class MuatinAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = presets[avatarIndex.clamp(0, presets.length - 1)];
+    final hasPhoto = photoBase64 != null && photoBase64!.isNotEmpty;
+
     return Container(
       width: size,
       height: size,
@@ -46,7 +52,18 @@ class MuatinAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(p.icon, size: size * 0.52, color: p.fg),
+      child: hasPhoto
+          ? ClipOval(
+              child: Image.memory(
+                base64Decode(photoBase64!),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    Icon(p.icon, size: size * 0.52, color: p.fg),
+              ),
+            )
+          : Icon(p.icon, size: size * 0.52, color: p.fg),
     );
   }
 }
@@ -224,6 +241,7 @@ class ProfileScreen extends StatelessWidget {
                             tag: 'user_avatar',
                             child: MuatinAvatar(
                               avatarIndex: auth.currentUser?.avatarIndex ?? 0,
+                              photoBase64: auth.currentUser?.photoBase64,
                               size: 80,
                             ),
                           ),

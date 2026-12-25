@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +29,8 @@ class _TripFormScreenState extends State<TripFormScreen> {
   late DateTime _endDate;
   double? _latitude;
   double? _longitude;
+  String? _imageUrl;
+  Timer? _debounce;
 
   late double _bagasiLimit;
   late double _kabinLimit;
@@ -57,12 +61,14 @@ class _TripFormScreenState extends State<TripFormScreen> {
     _endDate = t?.endDate ?? DateTime.now().add(const Duration(days: 6));
     _latitude = t?.latitude;
     _longitude = t?.longitude;
+    _imageUrl = t?.imageUrl;
     _bagasiLimit = provider.defaultBagasiLimit;
     _kabinLimit = provider.defaultKabinLimit;
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _nameController.dispose();
     _destinationController.dispose();
     super.dispose();
@@ -127,13 +133,40 @@ class _TripFormScreenState extends State<TripFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
     try {
+      final rawDest = _destinationController.text.trim();
+      var resolvedDest = rawDest;
+      var lat = _latitude;
+      var lon = _longitude;
+      var imgUrl = _imageUrl;
+
+      // Auto-geocode jika pengguna mengetik kota/negara tanpa memilih dari dropdown
+      if (lat == null || lon == null) {
+        try {
+          final results = await _weatherService.searchCities(rawDest);
+          if (results.isNotEmpty) {
+            final top = results.first;
+            resolvedDest = top.displayName;
+            lat = top.latitude;
+            lon = top.longitude;
+          }
+        } catch (_) {}
+      }
+
+      // Ambil foto destinasi otomatis jika belum ada aset lokal populer
+      if ((imgUrl == null || imgUrl.isEmpty) &&
+          destinationAssetFor(resolvedDest) == null) {
+        imgUrl = await _weatherService.fetchDestinationImageUrl(resolvedDest);
+      }
+
+      if (!mounted) return;
       final provider = context.read<TripProvider>();
       final trip = Trip(
         id: widget.trip?.id,
         name: _nameController.text.trim(),
-        destination: _destinationController.text.trim(),
-        latitude: _latitude,
-        longitude: _longitude,
+        destination: resolvedDest,
+        latitude: lat,
+        longitude: lon,
+        imageUrl: imgUrl,
         startDate: _startDate,
         endDate: _endDate,
       );
@@ -243,11 +276,26 @@ class _TripFormScreenState extends State<TripFormScreen> {
                                   tooltip: 'Cari koordinat kota',
                                 ),
                               ),
-                              onChanged: (_) {
-                                if (_latitude != null || _longitude != null) {
+                              onChanged: (value) {
+                                if (_latitude != null ||
+                                    _longitude != null ||
+                                    _imageUrl != null) {
                                   setState(() {
                                     _latitude = null;
                                     _longitude = null;
+                                    _imageUrl = null;
+                                  });
+                                }
+                                _debounce?.cancel();
+                                if (value.trim().length >= 2) {
+                                  _debounce = Timer(
+                                    const Duration(milliseconds: 500),
+                                    _searchCities,
+                                  );
+                                } else {
+                                  setState(() {
+                                    _cityResults = [];
+                                    _citySearchError = null;
                                   });
                                 }
                               },

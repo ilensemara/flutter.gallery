@@ -352,3 +352,82 @@ String? destinationAssetFor(String destination) {
   }
   return null;
 }
+
+/// Banner foto destinasi: memakai foto real-time dari Wikipedia jika ada,
+/// aset lokal sebagai fallback kota populer, atau gradasi dengan nama kota.
+class DestinationBanner extends StatelessWidget {
+  final String destination;
+  final String? imageUrl;
+  final double height;
+
+  const DestinationBanner({
+    super.key,
+    required this.destination,
+    this.imageUrl,
+    this.height = 120,
+  });
+
+  Widget _fallback() {
+    final asset = destinationAssetFor(destination);
+    if (asset != null) {
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Image.asset(asset, fit: BoxFit.cover),
+      );
+    }
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFFCDEEF9), Color(0xFFE0F5EC)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.public_rounded,
+              size: 36,
+              color: MuatinColors.mintPrimary,
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                destination,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: MuatinColors.forestDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl;
+    if (url != null && url.isNotEmpty) {
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallback(),
+        ),
+      );
+    }
+    return _fallback();
+  }
+}

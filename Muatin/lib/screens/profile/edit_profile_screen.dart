@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -7,7 +10,7 @@ import '../../theme/muatin_theme.dart';
 import '../../widgets/muatin_motion.dart';
 import 'profile_screen.dart';
 
-/// 25 Ubah profil sesuai desain Figma Muatin.
+/// 25 Ubah profil dengan dukungan kamera, galeri/folder, dan avatar bawaan.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -17,7 +20,11 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _nameController;
+  final _picker = ImagePicker();
+
   late int _avatarIndex;
+  String? _photoBase64;
+  bool _clearPhoto = false;
   late double _bagasiLimit;
   late double _kabinLimit;
   String? _error;
@@ -31,6 +38,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       text: auth.currentUser?.name ?? '',
     );
     _avatarIndex = auth.currentUser?.avatarIndex ?? 0;
+    _photoBase64 = auth.currentUser?.photoBase64;
     _bagasiLimit = tripProvider.defaultBagasiLimit;
     _kabinLimit = tripProvider.defaultKabinLimit;
   }
@@ -41,31 +49,105 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photoBase64 = base64Encode(bytes);
+        _clearPhoto = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat mengakses kamera/galeri pada perangkat ini.'),
+        ),
+      );
+    }
+  }
+
   void _pickAvatar() {
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Pilih avatar',
+                'Ubah foto profil',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Ambil foto dengan Kamera'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Pilih dari Galeri / Folder'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              if (_photoBase64 != null && _photoBase64!.isNotEmpty)
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline,
+                    color: MuatinColors.adaptiveRedText(ctx),
+                  ),
+                  title: Text(
+                    'Hapus foto kustom',
+                    style: TextStyle(
+                      color: MuatinColors.adaptiveRedText(ctx),
+                    ),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _photoBase64 = null;
+                      _clearPhoto = true;
+                    });
+                    Navigator.pop(ctx);
+                  },
+                ),
+              const Divider(height: 20),
+              const Text(
+                'Atau pilih avatar bawaan',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: List.generate(
                   MuatinAvatar.presets.length,
                   (i) => Semantics(
                     button: true,
-                    selected: _avatarIndex == i,
+                    selected: _photoBase64 == null && _avatarIndex == i,
                     label: 'Pilih avatar ${i + 1}',
                     child: GestureDetector(
                       onTap: () {
-                        setState(() => _avatarIndex = i);
+                        setState(() {
+                          _avatarIndex = i;
+                          _photoBase64 = null;
+                          _clearPhoto = true;
+                        });
                         Navigator.pop(ctx);
                       },
                       child: Container(
@@ -73,13 +155,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: _avatarIndex == i
+                            color: _photoBase64 == null && _avatarIndex == i
                                 ? MuatinColors.mintPrimary
                                 : Colors.transparent,
                             width: 2.5,
                           ),
                         ),
-                        child: MuatinAvatar(avatarIndex: i, size: 58),
+                        child: MuatinAvatar(avatarIndex: i, size: 54),
                       ),
                     ),
                   ),
@@ -98,6 +180,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final err = auth.updateProfile(
       name: _nameController.text,
       avatarIndex: _avatarIndex,
+      photoBase64: _photoBase64,
+      clearPhoto: _clearPhoto && _photoBase64 == null,
     );
     if (err != null) {
       setState(() => _error = err);
@@ -154,13 +238,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             tag: 'user_avatar',
                             child: MuatinAvatar(
                               avatarIndex: _avatarIndex,
+                              photoBase64: _photoBase64,
                               size: 80,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          TextButton(
+                          TextButton.icon(
                             onPressed: _pickAvatar,
-                            child: const Text(
+                            icon: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 18,
+                              color: MuatinColors.mintPrimary,
+                            ),
+                            label: const Text(
                               'Ganti foto',
                               style: TextStyle(
                                 color: MuatinColors.mintPrimary,
@@ -210,9 +300,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 _error!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: MuatinColors.redText,
+                                  color: MuatinColors.adaptiveRedText(context),
                                 ),
                               ),
                             ],

@@ -28,6 +28,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
   final _weatherService = WeatherService();
   bool _isLoading = false;
   String? _error;
+  CurrentWeather? _current;
   List<DailyWeather> _forecasts = [];
   List<WeatherSuggestion> _suggestions = [];
   final Map<String, Item> _addedByName = {};
@@ -45,6 +46,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.trip.id != widget.trip.id ||
         oldWidget.trip.latitude != widget.trip.latitude) {
+      _current = null;
       _forecasts = [];
       _suggestions = [];
       _error = null;
@@ -62,14 +64,15 @@ class _WeatherScreenState extends State<WeatherScreen> {
     });
 
     try {
-      final data = await _weatherService.getForecast(
+      final bundle = await _weatherService.getWeatherBundle(
         widget.trip.latitude!,
         widget.trip.longitude!,
       );
       if (!mounted) return;
       setState(() {
-        _forecasts = data;
-        _suggestions = WeatherService.buildSuggestions(data);
+        _current = bundle.current;
+        _forecasts = bundle.daily;
+        _suggestions = WeatherService.buildSuggestions(bundle.daily);
       });
     } on WeatherException catch (e) {
       if (!mounted) return;
@@ -327,8 +330,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
                             ),
                           ),
                           Text(
-                            'Hujan ${_forecasts.first.maxRainProb}%',
-                            style: TextStyle(fontSize: 13, color: muted),
+                            _current != null
+                                ? '${_current!.conditionLabel} • Kelembapan ${_current!.humidityPercent}% • Angin ${_current!.windSpeedKmh.round()} km/j'
+                                : 'Peluang hujan ${_forecasts.first.maxRainProb}%',
+                            style: TextStyle(fontSize: 12, color: muted),
                           ),
                         ],
                       ),
@@ -346,7 +351,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${_forecasts.first.minTempC.round()}°',
+                          '${(_current?.temperatureC ?? _forecasts.first.minTempC).round()}°',
                           style: const TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
