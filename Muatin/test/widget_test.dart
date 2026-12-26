@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muatin/models/bag.dart';
 import 'package:muatin/models/item.dart';
+import 'package:muatin/models/trip.dart';
 import 'package:muatin/providers/auth_provider.dart';
 import 'package:muatin/providers/trip_provider.dart';
 import 'package:muatin/services/weather_service.dart';
@@ -138,6 +139,27 @@ void main() {
       );
       auth.logout();
       expect(auth.isLoggedIn, isFalse);
+    });
+  });
+
+  group('Status Selesai Perjalanan', () {
+    test('isFinished true jika ditandai selesai manual atau endDate lewat', () {
+      final futureTrip = Trip(
+        name: 'Osaka',
+        destination: 'Osaka, Jepang',
+        startDate: DateTime.now().add(const Duration(days: 1)),
+        endDate: DateTime.now().add(const Duration(days: 5)),
+      );
+      expect(futureTrip.isFinished, isFalse);
+      expect(futureTrip.copyWith(isCompleted: true).isFinished, isTrue);
+
+      final pastTrip = Trip(
+        name: 'Bali',
+        destination: 'Bali',
+        startDate: DateTime.now().subtract(const Duration(days: 5)),
+        endDate: DateTime.now().subtract(const Duration(days: 1)),
+      );
+      expect(pastTrip.isFinished, isTrue);
     });
   });
 }

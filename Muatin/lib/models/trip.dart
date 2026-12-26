@@ -8,6 +8,7 @@ class Trip {
   final String? imageUrl;
   final DateTime startDate;
   final DateTime endDate;
+  final bool isCompleted;
 
   const Trip({
     this.id,
@@ -18,9 +19,18 @@ class Trip {
     this.imageUrl,
     required this.startDate,
     required this.endDate,
+    this.isCompleted = false,
   });
 
   bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// Bernilai true jika ditandai selesai manual atau tanggal pulang sudah lewat.
+  bool get isFinished {
+    if (isCompleted) return true;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return endDate.isBefore(today);
+  }
 
   Trip copyWith({
     int? id,
@@ -32,6 +42,7 @@ class Trip {
     bool clearCoordinates = false,
     DateTime? startDate,
     DateTime? endDate,
+    bool? isCompleted,
   }) {
     return Trip(
       id: id ?? this.id,
@@ -42,6 +53,7 @@ class Trip {
       imageUrl: imageUrl ?? this.imageUrl,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      isCompleted: isCompleted ?? this.isCompleted,
     );
   }
 
@@ -55,6 +67,7 @@ class Trip {
       'image_url': imageUrl,
       'start_date': startDate.toIso8601String(),
       'end_date': endDate.toIso8601String(),
+      'is_completed': isCompleted ? 1 : 0,
     };
   }
 
@@ -68,6 +81,7 @@ class Trip {
       imageUrl: map['image_url'] as String?,
       startDate: DateTime.parse(map['start_date'] as String),
       endDate: DateTime.parse(map['end_date'] as String),
+      isCompleted: (map['is_completed'] as int? ?? 0) == 1,
     );
   }
 }

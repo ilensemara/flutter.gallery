@@ -24,13 +24,11 @@ class _TripsScreenState extends State<TripsScreen> {
       formatIndonesianDateRange(trip.startDate, trip.endDate);
 
   List<Trip> _applyFilter(List<Trip> trips) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     switch (_filter) {
       case 'akan_datang':
-        return trips.where((t) => !t.endDate.isBefore(today)).toList();
+        return trips.where((t) => !t.isFinished).toList();
       case 'selesai':
-        return trips.where((t) => t.endDate.isBefore(today)).toList();
+        return trips.where((t) => t.isFinished).toList();
       case 'semua':
       default:
         return trips;
@@ -273,7 +271,33 @@ class _TripsScreenState extends State<TripsScreen> {
                                     ],
                                   ),
                                 ),
-                                MuatinStatusPill(status: status),
+                                Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    if (trip.isFinished)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: MuatinColors.greenBg,
+                                          borderRadius: BorderRadius.circular(
+                                            9999,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          '✓ Selesai',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: MuatinColors.greenText,
+                                          ),
+                                        ),
+                                      ),
+                                    MuatinStatusPill(status: status),
+                                  ],
+                                ),
                               ],
                             ),
                             if (mainBag != null) ...[

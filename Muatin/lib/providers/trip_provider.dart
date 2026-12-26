@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/bag.dart';
 import '../models/item.dart';
@@ -16,12 +19,44 @@ class TripProvider extends ChangeNotifier {
   final Map<int, List<Item>> _itemsByBag = {};
   bool _isLoading = false;
 
+  static const String _settingsKey = 'muatin_settings_v1';
+
   // Pengaturan aplikasi (Pengaturan screen)
   bool _useLbs = false;
   double _defaultBagasiLimit = 20.0;
   double _defaultKabinLimit = 7.0;
   bool _isDarkMode = false;
   int? _activeTripId;
+
+  Future<void> _loadSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_settingsKey);
+      if (raw == null || raw.isEmpty) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      _useLbs = data['useLbs'] as bool? ?? false;
+      _defaultBagasiLimit =
+          (data['defaultBagasiLimit'] as num?)?.toDouble() ?? 20.0;
+      _defaultKabinLimit =
+          (data['defaultKabinLimit'] as num?)?.toDouble() ?? 7.0;
+      _isDarkMode = data['isDarkMode'] as bool? ?? false;
+    } catch (_) {}
+  }
+
+  Future<void> _saveSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _settingsKey,
+        jsonEncode({
+          'useLbs': _useLbs,
+          'defaultBagasiLimit': _defaultBagasiLimit,
+          'defaultKabinLimit': _defaultKabinLimit,
+          'isDarkMode': _isDarkMode,
+        }),
+      );
+    } catch (_) {}
+  }
 
   List<Trip> get trips => List.unmodifiable(_trips);
   bool get isLoading => _isLoading;
@@ -47,12 +82,14 @@ class TripProvider extends ChangeNotifier {
 
   void setUseLbs(bool value) {
     _useLbs = value;
+    _saveSettings();
     notifyListeners();
   }
 
   void setDefaultBagasiLimit(double value) {
     if (value >= 1 && value <= 50) {
       _defaultBagasiLimit = value;
+      _saveSettings();
       notifyListeners();
     }
   }
@@ -60,12 +97,14 @@ class TripProvider extends ChangeNotifier {
   void setDefaultKabinLimit(double value) {
     if (value >= 1 && value <= 25) {
       _defaultKabinLimit = value;
+      _saveSettings();
       notifyListeners();
     }
   }
 
   void setDarkMode(bool value) {
     _isDarkMode = value;
+    _saveSettings();
     notifyListeners();
   }
 
@@ -153,6 +192,7 @@ class TripProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
+      await _loadSettings();
       _trips = await _db.getTrips();
       for (final trip in _trips) {
         if (trip.id != null) {
@@ -223,6 +263,10 @@ class TripProvider extends ChangeNotifier {
   Future<void> updateTrip(Trip trip) async {
     await _db.updateTrip(trip);
     await loadTrips();
+  }
+
+  Future<void> toggleTripCompleted(Trip trip) async {
+    await updateTrip(trip.copyWith(isCompleted: !trip.isCompleted));
   }
 
   Future<void> deleteTrip(int tripId) async {

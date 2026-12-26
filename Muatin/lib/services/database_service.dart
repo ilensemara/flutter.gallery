@@ -92,7 +92,7 @@ class DatabaseService {
 
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -106,7 +106,8 @@ class DatabaseService {
             longitude REAL,
             image_url TEXT,
             start_date TEXT NOT NULL,
-            end_date TEXT NOT NULL
+            end_date TEXT NOT NULL,
+            is_completed INTEGER NOT NULL DEFAULT 0
           )
         ''');
 
@@ -142,6 +143,11 @@ class DatabaseService {
         }
         if (oldVersion < 3) {
           await db.execute('ALTER TABLE trips ADD COLUMN image_url TEXT');
+        }
+        if (oldVersion < 4) {
+          await db.execute(
+            'ALTER TABLE trips ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0',
+          );
         }
       },
     );

@@ -279,8 +279,22 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                     const SizedBox(width: 8),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert_rounded),
-                      onSelected: (val) {
-                        if (val == 'edit') {
+                      onSelected: (val) async {
+                        if (val == 'toggle_done') {
+                          await provider.toggleTripCompleted(trip);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text(
+                                  !trip.isCompleted
+                                      ? 'Perjalanan ditandai selesai.'
+                                      : 'Status selesai dibatalkan.',
+                                ),
+                              ),
+                            );
+                          }
+                        } else if (val == 'edit') {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -291,8 +305,16 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                           _confirmDeleteTrip(context, trip);
                         }
                       },
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
+                          value: 'toggle_done',
+                          child: Text(
+                            trip.isCompleted
+                                ? 'Batalkan selesai'
+                                : 'Tandai selesai',
+                          ),
+                        ),
+                        const PopupMenuItem(
                           value: 'edit',
                           child: Text('Edit perjalanan'),
                         ),
@@ -300,7 +322,9 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                           value: 'delete',
                           child: Text(
                             'Hapus perjalanan',
-                            style: TextStyle(color: MuatinColors.redText),
+                            style: TextStyle(
+                              color: MuatinColors.adaptiveRedText(context),
+                            ),
                           ),
                         ),
                       ],
@@ -313,6 +337,70 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                   children: [
+                    // Status selesai banner / tombol cepat
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: trip.isFinished
+                                    ? MuatinColors.greenBg
+                                    : (isDark
+                                        ? MuatinColors.darkCardBg
+                                        : Colors.white),
+                                foregroundColor: trip.isFinished
+                                    ? MuatinColors.greenText
+                                    : null,
+                                side: BorderSide(
+                                  color: trip.isFinished
+                                      ? MuatinColors.mintPrimary
+                                      : (isDark
+                                          ? MuatinColors.darkCardBorder
+                                          : MuatinColors.cardBorder),
+                                ),
+                                shape: const StadiumBorder(),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 14,
+                                ),
+                              ),
+                              onPressed: () async {
+                                await provider.toggleTripCompleted(trip);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      behavior: SnackBarBehavior.floating,
+                                      content: Text(
+                                        !trip.isCompleted
+                                            ? 'Perjalanan ditandai selesai.'
+                                            : 'Perjalanan kembali aktif.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: Icon(
+                                trip.isFinished
+                                    ? Icons.check_circle_rounded
+                                    : Icons.flag_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                trip.isFinished
+                                    ? 'Perjalanan selesai (ketuk untuk ubah)'
+                                    : 'Tandai perjalanan selesai',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     // Bag cards side-by-side
                     if (bags.isNotEmpty) ...[
                       Row(
