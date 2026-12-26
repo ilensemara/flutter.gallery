@@ -376,6 +376,7 @@ class SummaryScreen extends StatelessWidget {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
+                            behavior: SnackBarBehavior.floating,
                             content: Text(
                               'Daftar barang disalin ke clipboard!',
                             ),

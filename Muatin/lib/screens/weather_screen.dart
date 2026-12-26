@@ -341,11 +341,17 @@ class _WeatherScreenState extends State<WeatherScreen> {
                     Row(
                       children: [
                         Icon(
-                          _forecasts.first.maxRainProb >= 60
-                              ? Icons.umbrella_rounded
-                              : _forecasts.first.maxTempC >= 30
+                          _current != null
+                              ? (_current!.weatherCode == 0
                                   ? Icons.wb_sunny_rounded
-                                  : Icons.cloud_queue_rounded,
+                                  : _current!.weatherCode <= 48
+                                      ? Icons.cloud_queue_rounded
+                                      : Icons.umbrella_rounded)
+                              : (_forecasts.first.maxRainProb >= 60
+                                  ? Icons.umbrella_rounded
+                                  : _forecasts.first.maxTempC >= 30
+                                      ? Icons.wb_sunny_rounded
+                                      : Icons.cloud_queue_rounded),
                           size: 30,
                           color: MuatinColors.mintPrimary,
                         ),

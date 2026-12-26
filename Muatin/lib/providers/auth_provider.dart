@@ -32,7 +32,14 @@ class AuthProvider extends ChangeNotifier {
   String get displayName => _currentUser?.name ?? 'Traveler (Tamu)';
   String get displayEmail => _currentUser?.email ?? 'Belum masuk akun';
 
-  Future<void> loadSession() async {
+  Future<void>? _loadFuture;
+
+  Future<void> loadSession() {
+    _loadFuture ??= _loadSessionInternal();
+    return _loadFuture!;
+  }
+
+  Future<void> _loadSessionInternal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
@@ -124,6 +131,7 @@ class AuthProvider extends ChangeNotifier {
         name: cleanName,
         email: cleanEmail,
         password: '',
+        avatarIndex: 2,
         isGoogleAccount: true,
       );
       _accounts.add(created);
@@ -174,6 +182,7 @@ class AuthProvider extends ChangeNotifier {
       name: cleanName,
       email: cleanEmail,
       password: password,
+      avatarIndex: 2,
     );
     _accounts.add(created);
     _currentUser = created;

@@ -52,6 +52,7 @@ class _MainShellState extends State<MainShell> {
             : const [];
         if (activeTrip == null || bags.isEmpty) {
           currentBody = _NoTripTabPlaceholder(
+            screenTitle: 'Cek berat barang',
             title: 'Belum ada koper aktif',
             subtitle:
                 'Buat perjalanan dulu agar bisa mengecek atau menambah berat barang.',
@@ -69,6 +70,7 @@ class _MainShellState extends State<MainShell> {
       default:
         if (activeTrip == null) {
           currentBody = _NoTripTabPlaceholder(
+            screenTitle: 'Cuaca dan saran bawaan',
             title: 'Belum ada perjalanan aktif',
             subtitle:
                 'Buat perjalanan dengan kota tujuan untuk melihat prakiraan cuaca dan saran bawaan.',
@@ -223,12 +225,14 @@ class _NavItem extends StatelessWidget {
 }
 
 class _NoTripTabPlaceholder extends StatelessWidget {
+  final String screenTitle;
   final String title;
   final String subtitle;
   final VoidCallback onAction;
   final String actionLabel;
 
   const _NoTripTabPlaceholder({
+    required this.screenTitle,
     required this.title,
     required this.subtitle,
     required this.onAction,
@@ -237,50 +241,65 @@ class _NoTripTabPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: MuatinCard(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.luggage_outlined,
-                size: 56,
-                color: MuatinColors.mintPrimary,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(subtitle, textAlign: TextAlign.center),
-              const SizedBox(height: 18),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: MuatinColors.mintPrimary,
-                  foregroundColor: MuatinColors.forestDark,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 14,
-                  ),
-                ),
-                onPressed: onAction,
-                child: Text(
-                  actionLabel,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            screenTitle,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
           ),
-        ),
+          Expanded(
+            child: Center(
+              child: MuatinCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.luggage_outlined,
+                      size: 56,
+                      color: MuatinColors.mintPrimary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(subtitle, textAlign: TextAlign.center),
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MuatinColors.mintPrimary,
+                        foregroundColor: MuatinColors.forestDark,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 14,
+                        ),
+                      ),
+                      onPressed: onAction,
+                      child: Text(
+                        actionLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

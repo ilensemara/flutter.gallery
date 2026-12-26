@@ -307,31 +307,31 @@ class WeatherService {
           itemName: 'Payung / Jas Hujan',
           estimatedWeightKg: 0.35,
           recommendedPriority: 2,
-          reason: 'Peluang hujan mencapai $maxRain% (>= 60%).',
+          reason: 'Peluang hujan tinggi ($maxRain%).',
         ),
       );
     }
 
     if (minTemp < 15) {
+      final minStr = minTemp.toStringAsFixed(1).replaceAll('.', ',');
       suggestions.add(
         WeatherSuggestion(
           itemName: 'Jaket Tebal',
           estimatedWeightKg: 0.8,
           recommendedPriority: 2,
-          reason:
-              'Suhu minimum turun hingga ${minTemp.toStringAsFixed(1)}°C (< 15°C).',
+          reason: 'Suhu minimum turun hingga $minStr°C.',
         ),
       );
     }
 
     if (maxTemp >= 30) {
+      final maxStr = maxTemp.toStringAsFixed(1).replaceAll('.', ',');
       suggestions.add(
         WeatherSuggestion(
           itemName: 'Topi & Tabir Surya',
           estimatedWeightKg: 0.25,
           recommendedPriority: 2,
-          reason:
-              'Suhu maksimum mencapai ${maxTemp.toStringAsFixed(1)}°C (>= 30°C).',
+          reason: 'Cuaca cukup terik hingga $maxStr°C.',
         ),
       );
     }

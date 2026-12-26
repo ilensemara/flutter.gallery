@@ -120,6 +120,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            behavior: SnackBarBehavior.floating,
             content: Text('"$name" tersimpan ke ${_selectedBag.name}.'),
           ),
         );
@@ -159,7 +160,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${item.name} (${formatWeight(item.weightKg, useLbs: useLbs)}) akan dihapus dari daftar bagasi.',
+                  '${item.name} (${formatWeight(item.weightKg, useLbs: useLbs)}) akan dihapus dari ${_selectedBag.name}.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: muted),
                 ),
@@ -538,7 +539,13 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         ),
                       ),
                       child: Text(
-                        p.label,
+                        useLbs
+                            ? formatWeight(
+                                p.kg,
+                                useLbs: true,
+                                decimals: 1,
+                              )
+                            : p.label,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -615,7 +622,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               borderRadius: BorderRadius.circular(9999),
                             ),
                             child: Text(
-                              '${b.typeLabel} ${b.limitKg.toInt()} kg',
+                              '${b.typeLabel} ${formatWeight(b.limitKg, useLbs: useLbs, decimals: 0)}',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12,

@@ -6,6 +6,7 @@ import '../theme/muatin_theme.dart';
 /// Kartu item bawaan / rencana beli sesuai desain Figma 06 Detail koper.
 class ItemTile extends StatelessWidget {
   final Item item;
+  final String? bagLabel;
   final bool useLbs;
   final bool highlightRemoval;
   final ValueChanged<bool?>? onTogglePacked;
@@ -15,6 +16,7 @@ class ItemTile extends StatelessWidget {
   const ItemTile({
     super.key,
     required this.item,
+    this.bagLabel,
     this.useLbs = false,
     this.highlightRemoval = false,
     this.onTogglePacked,
@@ -164,7 +166,9 @@ class ItemTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          item.priorityLabel,
+                          bagLabel != null
+                              ? '${item.priorityLabel} • $bagLabel'
+                              : item.priorityLabel,
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
                       ],

@@ -49,9 +49,11 @@ class _SplashScreenState extends State<SplashScreen>
       });
       if (_progress >= 1.0) {
         timer.cancel();
-        Future.delayed(const Duration(milliseconds: 250), () {
+        Future.delayed(const Duration(milliseconds: 250), () async {
           if (!mounted) return;
           final auth = context.read<AuthProvider>();
+          await auth.loadSession();
+          if (!mounted) return;
           final Widget target =
               auth.hasEnteredApp ? const MainShell() : const LoginScreen();
           Navigator.of(context).pushReplacement(

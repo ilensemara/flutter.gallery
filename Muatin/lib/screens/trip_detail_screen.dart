@@ -29,7 +29,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   String _formatDateRange(Trip trip) =>
       formatIndonesianDateRange(trip.startDate, trip.endDate);
 
-  Future<void> _showDeleteItemSheet(BuildContext context, Item item) async {
+  Future<void> _showDeleteItemSheet(
+    BuildContext context,
+    Item item,
+    String bagName,
+  ) async {
     final useLbs = context.read<TripProvider>().useLbs;
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
@@ -55,7 +59,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${item.name} (${formatWeight(item.weightKg, useLbs: useLbs)}) akan dihapus dari daftar bagasi.',
+                  '${item.name} (${formatWeight(item.weightKg, useLbs: useLbs)}) akan dihapus dari $bagName.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: muted),
                 ),
@@ -357,10 +361,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                                           button: true,
                                           label: 'Ubah batas ${bag.name}',
                                           child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
                                             onTap: () =>
                                                 _showEditBagDialog(context, bag),
                                             child: Padding(
-                                              padding: const EdgeInsets.all(4),
+                                              padding: const EdgeInsets.all(8),
                                               child: Icon(
                                                 Icons.edit_outlined,
                                                 size: 16,
@@ -465,32 +470,50 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      ...filteredItems.map((item) {
-                        final parentBag = bags.firstWhere(
-                          (b) => b.id == item.bagId,
-                          orElse: () => bags.first,
-                        );
-                        return ItemTile(
-                          item: item,
-                          useLbs: useLbs,
-                          highlightRemoval:
-                              item.id != null && removalIds.contains(item.id),
-                          onTogglePacked: (_) =>
-                              provider.toggleItemPacked(item),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => AddItemScreen(
-                                  bag: parentBag,
-                                  existingItem: item,
+                      if (filteredItems.isEmpty)
+                        MuatinCard(
+                          padding: const EdgeInsets.all(20),
+                          child: Center(
+                            child: Text(
+                              'Belum ada barang di kategori ini.',
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ),
+                        )
+                      else
+                        ...filteredItems.map((item) {
+                          final parentBag = bags.firstWhere(
+                            (b) => b.id == item.bagId,
+                            orElse: () => bags.first,
+                          );
+                          return ItemTile(
+                            item: item,
+                            bagLabel: _selectedBagId == null
+                                ? parentBag.typeLabel
+                                : null,
+                            useLbs: useLbs,
+                            highlightRemoval:
+                                item.id != null && removalIds.contains(item.id),
+                            onTogglePacked: (_) =>
+                                provider.toggleItemPacked(item),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => AddItemScreen(
+                                    bag: parentBag,
+                                    existingItem: item,
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                          onDelete: () => _showDeleteItemSheet(context, item),
-                        );
-                      }),
+                              );
+                            },
+                            onDelete: () => _showDeleteItemSheet(
+                              context,
+                              item,
+                              parentBag.name,
+                            ),
+                          );
+                        }),
                     ],
                   ],
                 ),

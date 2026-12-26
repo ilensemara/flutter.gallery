@@ -202,11 +202,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 8),
                           InkWell(
+                            borderRadius: BorderRadius.circular(8),
                             onTap: () => setState(
                               () => _confirmClearVisible = !_confirmClearVisible,
                             ),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6,
+                                horizontal: 4,
+                              ),
                               child: Text(
                                 'Hapus semua data',
                                 style: TextStyle(
@@ -222,17 +226,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: MuatinColors.redBg,
+                                color: isDark
+                                    ? MuatinColors.redText.withValues(
+                                        alpha: 0.25,
+                                      )
+                                    : MuatinColors.redBg,
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Yakin hapus semua perjalanan dan daftar barang? Tindakan ini tidak dapat dibatalkan.',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: MuatinColors.redText,
+                                      color: MuatinColors.adaptiveRedText(
+                                        context,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 10),

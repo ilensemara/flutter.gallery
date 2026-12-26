@@ -146,7 +146,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   obscureText: _obscurePassword,
                                   decoration: _decoration(
                                     context,
-                                    hint: 'Minimal 6 karakter',
+                                    hint: 'Buat password',
                                     suffixIcon: IconButton(
                                       icon: Icon(
                                         _obscurePassword

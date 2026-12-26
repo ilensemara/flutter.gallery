@@ -17,8 +17,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController(text: 'rina@muatin.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   String? _errorMessage;
   int _shakeTrigger = 0;
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                     const SizedBox(height: 6),
                     Text(
-                      'Untuk koneksi OAuth Google asli multi-perangkat, hubungkan Firebase Auth di pengaturan proyek.',
+                      'Masuk cepat menggunakan akun Googlemu.',
                       style: TextStyle(fontSize: 11, color: muted),
                     ),
                     const SizedBox(height: 16),
