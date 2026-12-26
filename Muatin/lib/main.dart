@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -8,8 +9,13 @@ import 'providers/trip_provider.dart';
 import 'screens/splash_screen.dart';
 import 'theme/muatin_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init: $e');
+  }
   if (kIsWeb) {
     SemanticsBinding.instance.ensureSemantics();
   }

@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
+import '../services/firestore_service.dart';
 
 /// State management autentikasi & profil pengguna Muatin dengan persistensi lokal.
 class AuthProvider extends ChangeNotifier {
@@ -83,6 +86,14 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  bool get _firebaseReady {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Masuk dengan email & password. Mengembalikan pesan error jika gagal, atau null jika sukses.
   String? login({required String email, required String password}) {
     final normalizedEmail = email.trim().toLowerCase();
@@ -99,6 +110,16 @@ class AuthProvider extends ChangeNotifier {
         _currentUser = acc;
         _isGuest = false;
         _saveSession();
+        if (_firebaseReady) {
+          () async {
+            try {
+              await FirebaseAuth.instance.signInWithEmailAndPassword(
+                email: normalizedEmail,
+                password: password,
+              );
+            } catch (_) {}
+          }();
+        }
         notifyListeners();
         return null;
       }
@@ -188,15 +209,35 @@ class AuthProvider extends ChangeNotifier {
     _currentUser = created;
     _isGuest = false;
     _saveSession();
+    if (_firebaseReady) {
+      () async {
+        try {
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: cleanEmail,
+            password: password,
+          );
+          await FirestoreService.instance.saveUserProfile(
+            name: cleanName,
+            email: cleanEmail,
+            avatarIndex: created.avatarIndex,
+          );
+        } catch (_) {}
+      }();
+    }
     notifyListeners();
     return null;
   }
 
-  /// Mengirim tautan atur ulang password (validasi lokal).
+  /// Mengirim tautan atur ulang password.
   String? sendPasswordReset(String email) {
     final clean = email.trim().toLowerCase();
     if (clean.isEmpty || !clean.contains('@')) {
       return 'Masukkan alamat email yang valid.';
+    }
+    if (_firebaseReady) {
+      FirebaseAuth.instance.sendPasswordResetEmail(email: clean).catchError(
+        (_) {},
+      );
     }
     return null;
   }
@@ -224,6 +265,14 @@ class AuthProvider extends ChangeNotifier {
     if (idx != -1) _accounts[idx] = updated;
     _currentUser = updated;
     _saveSession();
+    if (_firebaseReady) {
+      FirestoreService.instance.saveUserProfile(
+        name: updated.name,
+        email: updated.email,
+        avatarIndex: updated.avatarIndex,
+        photoBase64: updated.photoBase64,
+      );
+    }
     notifyListeners();
     return null;
   }
@@ -250,6 +299,14 @@ class AuthProvider extends ChangeNotifier {
     if (idx != -1) _accounts[idx] = updated;
     _currentUser = updated;
     _saveSession();
+    if (_firebaseReady) {
+      FirestoreService.instance.saveUserProfile(
+        name: updated.name,
+        email: updated.email,
+        avatarIndex: updated.avatarIndex,
+        photoBase64: updated.photoBase64,
+      );
+    }
     notifyListeners();
     return null;
   }
@@ -259,6 +316,9 @@ class AuthProvider extends ChangeNotifier {
     _currentUser = null;
     _isGuest = false;
     _saveSession();
+    if (_firebaseReady) {
+      FirebaseAuth.instance.signOut().catchError((_) {});
+    }
     notifyListeners();
   }
 }

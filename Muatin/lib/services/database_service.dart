@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/bag.dart';
 import '../models/item.dart';
 import '../models/trip.dart';
+import 'firestore_service.dart';
 
 /// Layanan database lokal untuk menyimpan perjalanan, tas, dan barang.
 /// Android/Desktop memakai SQLite (`sqflite`), sedangkan Web memakai `SharedPreferences`
@@ -171,12 +172,16 @@ class DatabaseService {
     if (kIsWeb) {
       await _ensureWebLoaded();
       final id = _nextTripId++;
-      _webTrips.add(trip.copyWith(id: id));
+      final saved = trip.copyWith(id: id);
+      _webTrips.add(saved);
       await _persistWeb();
+      await FirestoreService.instance.upsertTrip(saved);
       return id;
     }
     final db = await database;
-    return db.insert('trips', trip.toMap());
+    final id = await db.insert('trips', trip.toMap());
+    await FirestoreService.instance.upsertTrip(trip.copyWith(id: id));
+    return id;
   }
 
   Future<int> updateTrip(Trip trip) async {
@@ -185,15 +190,18 @@ class DatabaseService {
       final idx = _webTrips.indexWhere((t) => t.id == trip.id);
       if (idx != -1) _webTrips[idx] = trip;
       await _persistWeb();
+      await FirestoreService.instance.upsertTrip(trip);
       return idx != -1 ? 1 : 0;
     }
     final db = await database;
-    return db.update(
+    final count = await db.update(
       'trips',
       trip.toMap(),
       where: 'id = ?',
       whereArgs: [trip.id],
     );
+    await FirestoreService.instance.upsertTrip(trip);
+    return count;
   }
 
   Future<int> deleteTrip(int id) async {
@@ -207,10 +215,13 @@ class DatabaseService {
       _webBags.removeWhere((b) => b.tripId == id);
       _webTrips.removeWhere((t) => t.id == id);
       await _persistWeb();
+      await FirestoreService.instance.deleteTrip(id);
       return 1;
     }
     final db = await database;
-    return db.delete('trips', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('trips', where: 'id = ?', whereArgs: [id]);
+    await FirestoreService.instance.deleteTrip(id);
+    return count;
   }
 
   // ==================== BAGS ====================
@@ -234,12 +245,16 @@ class DatabaseService {
     if (kIsWeb) {
       await _ensureWebLoaded();
       final id = _nextBagId++;
-      _webBags.add(bag.copyWith(id: id));
+      final saved = bag.copyWith(id: id);
+      _webBags.add(saved);
       await _persistWeb();
+      await FirestoreService.instance.upsertBag(saved);
       return id;
     }
     final db = await database;
-    return db.insert('bags', bag.toMap());
+    final id = await db.insert('bags', bag.toMap());
+    await FirestoreService.instance.upsertBag(bag.copyWith(id: id));
+    return id;
   }
 
   Future<int> updateBag(Bag bag) async {
@@ -248,15 +263,18 @@ class DatabaseService {
       final idx = _webBags.indexWhere((b) => b.id == bag.id);
       if (idx != -1) _webBags[idx] = bag;
       await _persistWeb();
+      await FirestoreService.instance.upsertBag(bag);
       return idx != -1 ? 1 : 0;
     }
     final db = await database;
-    return db.update(
+    final count = await db.update(
       'bags',
       bag.toMap(),
       where: 'id = ?',
       whereArgs: [bag.id],
     );
+    await FirestoreService.instance.upsertBag(bag);
+    return count;
   }
 
   Future<int> deleteBag(int id) async {
@@ -265,10 +283,13 @@ class DatabaseService {
       _webItems.removeWhere((i) => i.bagId == id);
       _webBags.removeWhere((b) => b.id == id);
       await _persistWeb();
+      await FirestoreService.instance.deleteBag(id);
       return 1;
     }
     final db = await database;
-    return db.delete('bags', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('bags', where: 'id = ?', whereArgs: [id]);
+    await FirestoreService.instance.deleteBag(id);
+    return count;
   }
 
   // ==================== ITEMS ====================
@@ -298,12 +319,16 @@ class DatabaseService {
     if (kIsWeb) {
       await _ensureWebLoaded();
       final id = _nextItemId++;
-      _webItems.add(item.copyWith(id: id));
+      final saved = item.copyWith(id: id);
+      _webItems.add(saved);
       await _persistWeb();
+      await FirestoreService.instance.upsertItem(saved);
       return id;
     }
     final db = await database;
-    return db.insert('items', item.toMap());
+    final id = await db.insert('items', item.toMap());
+    await FirestoreService.instance.upsertItem(item.copyWith(id: id));
+    return id;
   }
 
   Future<int> updateItem(Item item) async {
@@ -312,15 +337,18 @@ class DatabaseService {
       final idx = _webItems.indexWhere((i) => i.id == item.id);
       if (idx != -1) _webItems[idx] = item;
       await _persistWeb();
+      await FirestoreService.instance.upsertItem(item);
       return idx != -1 ? 1 : 0;
     }
     final db = await database;
-    return db.update(
+    final count = await db.update(
       'items',
       item.toMap(),
       where: 'id = ?',
       whereArgs: [item.id],
     );
+    await FirestoreService.instance.upsertItem(item);
+    return count;
   }
 
   Future<int> deleteItem(int id) async {
@@ -328,10 +356,13 @@ class DatabaseService {
       await _ensureWebLoaded();
       _webItems.removeWhere((i) => i.id == id);
       await _persistWeb();
+      await FirestoreService.instance.deleteItem(id);
       return 1;
     }
     final db = await database;
-    return db.delete('items', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('items', where: 'id = ?', whereArgs: [id]);
+    await FirestoreService.instance.deleteItem(id);
+    return count;
   }
 
   Future<void> deleteAllData() async {
@@ -341,11 +372,13 @@ class DatabaseService {
       _webBags.clear();
       _webTrips.clear();
       await _persistWeb();
+      await FirestoreService.instance.clearAllUserData();
       return;
     }
     final db = await database;
     await db.delete('items');
     await db.delete('bags');
     await db.delete('trips');
+    await FirestoreService.instance.clearAllUserData();
   }
 }
